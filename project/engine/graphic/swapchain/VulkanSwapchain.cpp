@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <iostream>
+#include <array>
 
 void VulkanSwapchain::Init(VkInstance instance, VkDevice device, VkPhysicalDevice physicalDevice, VkSurfaceKHR surface, Window& window) {
    
@@ -49,6 +50,7 @@ void VulkanSwapchain::Init(VkInstance instance, VkDevice device, VkPhysicalDevic
     swapChainExtent = extent;
 
     CreateImageView(device);
+    createDepthResources(physicalDevice);
 }
 
 void VulkanSwapchain::CreateImageView(VkDevice device) {
@@ -78,7 +80,87 @@ void VulkanSwapchain::CreateImageView(VkDevice device) {
     }
 }
 
+void VulkanSwapchain::createDepthResources(VkPhysicalDevice physicalDevice) {
+    VkFormat depthFormat = VK_FORMAT_D32_SFLOAT;
+    size_t imageCount = swapChainImage.size();
+    
+    depthImages.resize(imageCount);
+    depthImageMemorys.resize(imageCount);
+    depthImageViews.resize(imageCount);
+
+    for (size_t i = 0; i < imageCount; i++) {
+        VkImageCreateInfo imageInfo{};
+        imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+        imageInfo.imageType = VK_IMAGE_TYPE_2D;
+        imageInfo.extent.width = swapChainExtent.width;
+        imageInfo.extent.height = swapChainExtent.height;
+        imageInfo.extent.depth = 1;
+        imageInfo.mipLevels = 1;
+        imageInfo.arrayLayers = 1;
+        imageInfo.format = depthFormat;
+        imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+        imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        imageInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+        imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+        imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+        if (vkCreateImage(logicalDevice, &imageInfo, nullptr, &depthImages[i]) != VK_SUCCESS) {
+            throw std::runtime_error("failed to create depth image!");
+        }
+
+        VkMemoryRequirements memRequirements;
+        vkGetImageMemoryRequirements(logicalDevice, depthImages[i], &memRequirements);
+
+        VkMemoryAllocateInfo allocInfo{};
+        allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        allocInfo.allocationSize = memRequirements.size;
+        
+        VkPhysicalDeviceMemoryProperties memProperties;
+        vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
+        uint32_t memoryTypeIndex = 0;
+        for (uint32_t j = 0; j < memProperties.memoryTypeCount; j++) {
+            if ((memRequirements.memoryTypeBits & (1 << j)) && 
+                (memProperties.memoryTypes[j].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) {
+                memoryTypeIndex = j;
+                break;
+            }
+        }
+        allocInfo.memoryTypeIndex = memoryTypeIndex;
+
+        if (vkAllocateMemory(logicalDevice, &allocInfo, nullptr, &depthImageMemorys[i]) != VK_SUCCESS) {
+            throw std::runtime_error("failed to allocate depth image memory!");
+        }
+
+        vkBindImageMemory(logicalDevice, depthImages[i], depthImageMemorys[i], 0);
+
+        VkImageViewCreateInfo viewInfo{};
+        viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+        viewInfo.image = depthImages[i];
+        viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+        viewInfo.format = depthFormat;
+        viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+        viewInfo.subresourceRange.baseMipLevel = 0;
+        viewInfo.subresourceRange.levelCount = 1;
+        viewInfo.subresourceRange.baseArrayLayer = 0;
+        viewInfo.subresourceRange.layerCount = 1;
+
+        if (vkCreateImageView(logicalDevice, &viewInfo, nullptr, &depthImageViews[i]) != VK_SUCCESS) {
+            throw std::runtime_error("failed to create depth image view!");
+        }
+    }
+}
+
 void VulkanSwapchain::Cleanup(VkDevice device) {
+
+    for (size_t i = 0; i < depthImages.size(); i++) {
+        vkDestroyImageView(device, depthImageViews[i], nullptr);
+        vkDestroyImage(device, depthImages[i], nullptr);
+        vkFreeMemory(device, depthImageMemorys[i], nullptr);
+    }
+    depthImageViews.clear();
+    depthImages.clear();
+    depthImageMemorys.clear();
+
     for (auto framebuffer : swapChainFramebuffers) {
         vkDestroyFramebuffer(device, framebuffer, nullptr);
     }
@@ -170,15 +252,16 @@ void VulkanSwapchain::createFramebuffers(VkRenderPass renderPass) {
     swapChainFramebuffers.resize(swapChainImageViews.size());
 
     for (size_t i = 0; i < swapChainImageViews.size(); i++) {
-        VkImageView attachments[] = {
-            swapChainImageViews[i]
+        std::array<VkImageView, 2> attachments = {
+            swapChainImageViews[i],
+            depthImageViews[i]
         };
 
         VkFramebufferCreateInfo framebufferInfo{};
         framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
         framebufferInfo.renderPass = renderPass;
-        framebufferInfo.attachmentCount = 1;
-        framebufferInfo.pAttachments = attachments;
+        framebufferInfo.attachmentCount = static_cast<uint32_t>(attachments.size());;
+        framebufferInfo.pAttachments = attachments.data();
         framebufferInfo.width = swapChainExtent.width;
         framebufferInfo.height = swapChainExtent.height;
         framebufferInfo.layers = 1;
@@ -188,4 +271,6 @@ void VulkanSwapchain::createFramebuffers(VkRenderPass renderPass) {
         }
     }
 }
+
+
 

@@ -15,7 +15,7 @@ public:
     VulkanRenderer(VulkanDevice& device, VulkanSwapchain& swapchain, VulkanRenderPass& renderpass, VulkanPipeline& pipeline);
     ~VulkanRenderer();
 
-    void Draw(VulkanPipeline& pipeline, Mesh& mesh, const glm::mat4& viewMatrix);
+    void Draw(VulkanPipeline& pipeline, std::vector<Mesh*>& meshes, const glm::mat4& viewMatrix);
 
     void Resize();
 
@@ -45,7 +45,7 @@ private:
     bool isResized = false;
 
     void createCommandBuffers();
-    void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, VulkanPipeline& pipeline, Mesh& mesh);
+    void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, VulkanPipeline& pipeline, std::vector<Mesh*>& meshes);
 
     void createUniformBuffers();
     void updateUniformBuffer(uint32_t currentImage, const glm::mat4& viewMatrix);

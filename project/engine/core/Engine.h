@@ -25,7 +25,7 @@ public:
     void Run();
 
     bool Update();
-    void Render(Mesh& mesh);
+    void Render(std::vector<Mesh*>& meshes);
     void WaitIdle() { vkDeviceWaitIdle(device.getLogicalDevice()); }
 
     VulkanDevice& GetDevice() { return device; }

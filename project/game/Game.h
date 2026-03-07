@@ -23,7 +23,8 @@ private:
     void Render();
 
     Engine* engine;       
-    Mesh* squareMesh;     
+    Mesh* squareMesh;
+    Mesh* backgroundMesh;
 
     bool isRunning;
     bool isPaused;

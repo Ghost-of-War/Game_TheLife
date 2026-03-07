@@ -4,6 +4,7 @@
     #include <iostream>
     #include <glm/glm.hpp>
     #include <chrono>
+    #include <vector>
 
     VulkanRenderer::VulkanRenderer(VulkanDevice& device, VulkanSwapchain& swapchain, VulkanRenderPass& renderPass, VulkanPipeline& pipeline)
         : device(device), swapchain(swapchain), renderPass(renderPass), pipeline(pipeline) {
@@ -66,7 +67,7 @@
         }
     }
 
-    void VulkanRenderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, VulkanPipeline& pipeline, Mesh& mesh) {
+    void VulkanRenderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, VulkanPipeline& pipeline, std::vector<Mesh*>& meshes) {
         VkCommandBufferBeginInfo beginInfo{};
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 
@@ -83,9 +84,12 @@
         renderPassInfo.renderArea.offset = {0, 0};
         renderPassInfo.renderArea.extent = extent;
 
-        VkClearValue clearColor = {{{0.0f, 0.0f, 0.0f, 1.0f}}};
-        renderPassInfo.clearValueCount = 1;
-        renderPassInfo.pClearValues = &clearColor;
+        std::array<VkClearValue, 2> clearValues{};
+        clearValues[0].color = {{0.0f, 0.0f, 0.0f, 1.0f}};
+        clearValues[1].depthStencil = {1.0f, 0};
+
+        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
+        renderPassInfo.pClearValues = clearValues.data();
 
         vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
             
@@ -115,7 +119,12 @@
                 0, 
                 nullptr
             );
-        mesh.draw(commandBuffer);
+
+        for (auto mesh : meshes) {
+            if (mesh != nullptr) {
+                mesh->draw(commandBuffer);
+            }
+        }
         vkCmdEndRenderPass(commandBuffer);
 
         if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS) {
@@ -123,7 +132,7 @@
         }
     }
 
-    void VulkanRenderer::Draw(VulkanPipeline& pipeline, Mesh& mesh, const glm::mat4& viewMatrix) {
+    void VulkanRenderer::Draw(VulkanPipeline& pipeline, std::vector<Mesh*>& meshes, const glm::mat4& viewMatrix) {
         syncObjects->waitForFence(currentFrame);
 
         uint32_t imageIndex;
@@ -156,7 +165,7 @@
         syncObjects->resetFence(currentFrame);
 
         vkResetCommandBuffer(commandBuffers[currentFrame], 0);
-        recordCommandBuffer(commandBuffers[currentFrame], imageIndex, pipeline, mesh);
+        recordCommandBuffer(commandBuffers[currentFrame], imageIndex, pipeline, meshes);
 
         VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -274,14 +283,12 @@ void VulkanRenderer::updateUniformBuffer(uint32_t currentImage, const glm::mat4&
 
     VkExtent2D extent = swapchain.getExtent();
     
-    // Считаем половины экрана
     float halfW = (float)extent.width / 2.0f;
     float halfH = (float)extent.height / 2.0f;
 
-    // МАГИЯ ЗДЕСЬ: Лево=-halfW, Право=halfW, Низ=-halfH, Верх=halfH
     ubo.proj = glm::ortho(-halfW, halfW, -halfH, halfH, -1.0f, 1.0f);
 
-    ubo.proj[1][1] *= -1; // Лечим перевернутый Y
+    ubo.proj[1][1] *= -1;
 
     memcpy(uniformBuffersMapped[currentImage], &ubo, sizeof(ubo));
 }

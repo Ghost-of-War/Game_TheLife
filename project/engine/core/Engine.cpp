@@ -59,10 +59,10 @@ bool Engine::Update() {
     return !window.shouldClose();
 }
 
-void Engine::Render(Mesh& mesh) {
+void Engine::Render(std::vector<Mesh*>& meshes) {
     try {
         glm::mat4 currentViewMatrix = camera.GetViewMatrix();
-        renderer->Draw(*pipeline, mesh, currentViewMatrix);
+        renderer->Draw(*pipeline, meshes, currentViewMatrix);
     } catch (const std::exception& e) {
         std::cerr << "Render error: " << e.what() << std::endl;
     }

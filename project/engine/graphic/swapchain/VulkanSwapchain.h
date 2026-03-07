@@ -17,6 +17,10 @@ private:
     std::vector<VkImage> swapChainImage;
     std::vector<VkImageView> swapChainImageViews;
 
+    std::vector<VkImage> depthImages;
+    std::vector<VkDeviceMemory> depthImageMemorys;
+    std::vector<VkImageView> depthImageViews;
+
     VkFormat swapChainImageFormat;
     VkExtent2D swapChainExtent;
 
@@ -26,6 +30,7 @@ private:
     VkExtent2D ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, Window& window);
 
     void CreateImageView(VkDevice device);
+    void createDepthResources(VkPhysicalDevice physicalDevice);
 
     std::vector<VkFramebuffer> swapChainFramebuffers;
 

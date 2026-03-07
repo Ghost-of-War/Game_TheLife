@@ -9,6 +9,7 @@ Mesh::Mesh(VulkanDevice& device,
     
     indexCount = static_cast<uint32_t>(indices.size());
     instanceCount = static_cast<uint32_t>(instances.size());
+    maxInstanceCapacity = MAX_INSTANCES; // Устанавливаем лимит
 
     createVertexBuffer(vertices);
     createIndexBuffer(indices);
@@ -28,6 +29,7 @@ Mesh::~Mesh() {
 }
 
 void Mesh::createVertexBuffer(const std::vector<Vertex>& vertices) {
+    // ВЕРНУЛИ КАК БЫЛО! Вершинный буфер строго по размеру вектора (4 вершины).
     VkDeviceSize bufferSize = sizeof(vertices[0]) * vertices.size();
 
     device.createBuffer(
@@ -62,41 +64,52 @@ void Mesh::createIndexBuffer(const std::vector<uint16_t>& indices) {
 }
 
 void Mesh::createInstanceBuffer(const std::vector<InstanceData>& instances) {
-    VkDeviceSize bufferSize = sizeof(instances[0]) * instances.size();
+    VkDeviceSize maxBufferSize = sizeof(InstanceData) * maxInstanceCapacity;
 
     device.createBuffer(
-        bufferSize,
+        maxBufferSize,
         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
         instanceBuffer,
         instanceBufferMemory
     );
 
+    if (!instances.empty()) {
+        VkDeviceSize currentBufferSize = sizeof(instances[0]) * instances.size();
+        void* data;
+        vkMapMemory(device.getLogicalDevice(), instanceBufferMemory, 0, maxBufferSize, 0, &data);
+        memcpy(data, instances.data(), (size_t)currentBufferSize);
+        vkUnmapMemory(device.getLogicalDevice(), instanceBufferMemory);
+    }
+}
+
+void Mesh::UpdateInstances(const std::vector<InstanceData>& instances) {
+    instanceCount = static_cast<uint32_t>(instances.size());
+
+    if (instanceCount > maxInstanceCapacity) {
+        std::cerr << "[WARNING] Instance count exceeds max capacity! Truncating..." << std::endl;
+        instanceCount = maxInstanceCapacity;
+    }
+
+    if (instanceCount == 0) return;
+
+    VkDeviceSize currentBufferSize = sizeof(instances[0]) * instanceCount;
+    VkDeviceSize maxBufferSize = sizeof(InstanceData) * maxInstanceCapacity;
+    
     void* data;
-    vkMapMemory(device.getLogicalDevice(), instanceBufferMemory, 0, bufferSize, 0, &data);
-    memcpy(data, instances.data(), (size_t)bufferSize);
+    vkMapMemory(device.getLogicalDevice(), instanceBufferMemory, 0, maxBufferSize, 0, &data);
+    memcpy(data, instances.data(), (size_t)currentBufferSize);
     vkUnmapMemory(device.getLogicalDevice(), instanceBufferMemory);
 }
 
 void Mesh::draw(VkCommandBuffer commandBuffer) {
+    if (instanceCount == 0) return;
+
     VkBuffer buffers[] = {vertexBuffer, instanceBuffer};
     VkDeviceSize offsets[] = {0, 0};
     
     vkCmdBindVertexBuffers(commandBuffer, 0, 2, buffers, offsets);
-
     vkCmdBindIndexBuffer(commandBuffer, indexBuffer, 0, VK_INDEX_TYPE_UINT16);
 
     vkCmdDrawIndexed(commandBuffer, indexCount, instanceCount, 0, 0, 0);
-}
-
-void Mesh::UpdateInstances(const std::vector<InstanceData>& instances) {
-    VkDeviceSize bufferSize = sizeof(instances[0]) * instances.size();
-
-    void* data;
-    vkMapMemory(device.getLogicalDevice(), instanceBufferMemory, 0, bufferSize, 0, &data);
-    
-    memcpy(data, instances.data(), (size_t)bufferSize);
-    
-    // Закрываем память
-    vkUnmapMemory(device.getLogicalDevice(), instanceBufferMemory);
 }

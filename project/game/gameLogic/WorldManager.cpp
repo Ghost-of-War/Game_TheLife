@@ -76,17 +76,12 @@ const std::vector<InstanceData>& WorldManager::GenerateInstanceData() {
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            InstanceData data;
-            
-            data.position = glm::vec3(startX + (x * step), startY + (y * step), 0.0f);
-            
             if (grid[y][x]) {
+                InstanceData data;
+                data.position = glm::vec3(startX + (x * step), startY + (y * step), 0.0f);
                 data.color = glm::vec3(0.2f, 0.8f, 0.2f);
-            } else {
-                data.color = glm::vec3(0.05f, 0.05f, 0.05f);
+                instanceCache.push_back(data);
             }
-            
-            instanceCache.push_back(data);
         }
     }
     return instanceCache;

@@ -17,6 +17,10 @@ public:
     void UpdateInstances(const std::vector<InstanceData>& instances);
 
 private:
+
+    static constexpr uint32_t MAX_INSTANCES = 10000000;
+    uint32_t maxInstanceCapacity;
+
     VulkanDevice& device;
 
     VkBuffer vertexBuffer;
