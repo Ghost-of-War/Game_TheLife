@@ -60,9 +60,17 @@ bool Engine::Update() {
 }
 
 void Engine::Render(std::vector<Mesh*>& meshes) {
-    try {
-        glm::mat4 currentViewMatrix = camera.GetViewMatrix();
-        renderer->Draw(*pipeline, meshes, currentViewMatrix);
+try {
+        glm::mat4 currentViewMatrix = std::visit([](auto& cam) { 
+            return cam.GetViewMatrix(); 
+        }, activeCamera); 
+
+        glm::mat4 currentProjMatrix = std::visit([](auto& cam) { 
+            return cam.GetProjectionMatrix(); 
+        }, activeCamera);
+
+        renderer->Draw(*pipeline, meshes, currentViewMatrix, currentProjMatrix);
+        
     } catch (const std::exception& e) {
         std::cerr << "Render error: " << e.what() << std::endl;
     }

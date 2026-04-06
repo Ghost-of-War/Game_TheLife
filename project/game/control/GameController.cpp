@@ -1,4 +1,4 @@
-#include "InputController.h"
+#include "GameController.h"
 
 InputController::InputController(int w, int h, float size) 
     : windowWidth(w), windowHeight(h), cellSize(size) {}

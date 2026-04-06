@@ -9,7 +9,7 @@ Mesh::Mesh(VulkanDevice& device,
     
     indexCount = static_cast<uint32_t>(indices.size());
     instanceCount = static_cast<uint32_t>(instances.size());
-    maxInstanceCapacity = MAX_INSTANCES; // Устанавливаем лимит
+    maxInstanceCapacity = MAX_INSTANCES;
 
     createVertexBuffer(vertices);
     createIndexBuffer(indices);
@@ -29,7 +29,6 @@ Mesh::~Mesh() {
 }
 
 void Mesh::createVertexBuffer(const std::vector<Vertex>& vertices) {
-    // ВЕРНУЛИ КАК БЫЛО! Вершинный буфер строго по размеру вектора (4 вершины).
     VkDeviceSize bufferSize = sizeof(vertices[0]) * vertices.size();
 
     device.createBuffer(

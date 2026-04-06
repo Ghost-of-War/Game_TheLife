@@ -23,8 +23,10 @@ find_package(Vulkan REQUIRED)
 
 add_executable(${PROJECT_NAME}
     game/main.cpp
+
     engine/core/Window.cpp
     engine/core/Engine.cpp
+
     engine/graphic/device/VulkanDevice.cpp
     engine/graphic/swapchain/VulkanSwapchain.cpp
     engine/graphic/pipeline/VulkanPipeline.cpp
@@ -33,10 +35,15 @@ add_executable(${PROJECT_NAME}
     engine/graphic/commands/VulkanCommandPool.cpp
     engine/graphic/sync/VulkanSync.cpp
     engine/graphic/geometry/mesh/Mesh.cpp
-    engine/scene/Camera.cpp
+
+    engine/scene/camera/OrthographicCamera.cpp
+    engine/scene/camera/PerspectiveCamera.cpp
+
     game/Game.cpp
     game/gameLogic/WorldManager.cpp
-    game/control/InputController.cpp
+    game/control/GameController.cpp
+    game/camera/CameraController.cpp
+    game/input/InputReader.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC

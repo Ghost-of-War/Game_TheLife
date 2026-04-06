@@ -132,7 +132,7 @@
         }
     }
 
-    void VulkanRenderer::Draw(VulkanPipeline& pipeline, std::vector<Mesh*>& meshes, const glm::mat4& viewMatrix) {
+    void VulkanRenderer::Draw(VulkanPipeline& pipeline, std::vector<Mesh*>& meshes, const glm::mat4& viewMatrix, const glm::mat4& projMatrix) {
         syncObjects->waitForFence(currentFrame);
 
         uint32_t imageIndex;
@@ -154,7 +154,7 @@
             throw std::runtime_error("failed to acquire swap chain image! Vulkan Error Code: " + std::to_string(result));
         }
 
-        updateUniformBuffer(currentFrame, viewMatrix);
+        updateUniformBuffer(currentFrame, viewMatrix, projMatrix);
 
         if (imagesInFlight[imageIndex] != VK_NULL_HANDLE) {
             vkWaitForFences(device.getLogicalDevice(), 1, &imagesInFlight[imageIndex], VK_TRUE, UINT64_MAX);
@@ -275,18 +275,12 @@
         }
     }
 
-void VulkanRenderer::updateUniformBuffer(uint32_t currentImage, const glm::mat4& viewMatrix) {
+void VulkanRenderer::updateUniformBuffer(uint32_t currentImage, const glm::mat4& viewMatrix, const glm::mat4& projMatrix) {
     UniformBufferObject ubo{};
     ubo.model = glm::mat4(1.0f); 
 
     ubo.view = viewMatrix;
-
-    VkExtent2D extent = swapchain.getExtent();
-    
-    float halfW = (float)extent.width / 2.0f;
-    float halfH = (float)extent.height / 2.0f;
-
-    ubo.proj = glm::ortho(-halfW, halfW, -halfH, halfH, -1.0f, 1.0f);
+    ubo.proj = projMatrix;
 
     ubo.proj[1][1] *= -1;
 

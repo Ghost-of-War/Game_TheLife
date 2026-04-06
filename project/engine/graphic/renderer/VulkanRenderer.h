@@ -15,7 +15,7 @@ public:
     VulkanRenderer(VulkanDevice& device, VulkanSwapchain& swapchain, VulkanRenderPass& renderpass, VulkanPipeline& pipeline);
     ~VulkanRenderer();
 
-    void Draw(VulkanPipeline& pipeline, std::vector<Mesh*>& meshes, const glm::mat4& viewMatrix);
+    void Draw(VulkanPipeline& pipeline, std::vector<Mesh*>& meshes, const glm::mat4& viewMatrix, const glm::mat4& projMatrix);
 
     void Resize();
 
@@ -48,7 +48,7 @@ private:
     void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, VulkanPipeline& pipeline, std::vector<Mesh*>& meshes);
 
     void createUniformBuffers();
-    void updateUniformBuffer(uint32_t currentImage, const glm::mat4& viewMatrix);
+    void updateUniformBuffer(uint32_t currentImage, const glm::mat4& viewMatrix, const glm::mat4& projMatrix);
 
     void createDescriptorPool();
     void createDescriptorSets();

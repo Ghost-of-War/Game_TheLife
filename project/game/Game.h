@@ -6,7 +6,7 @@
 #include "Engine.h" 
 #include "engine/graphic/geometry/mesh/Mesh.h"
 #include "game/gameLogic/WorldManager.h"
-#include "game/control/InputController.h"
+#include "game/control/GameController.h"
 
 class Game {
 public:
@@ -28,6 +28,7 @@ private:
 
     bool isRunning;
     bool isPaused;
+    bool is3DMode = false;
 
     Uint64 lastTime;
     float accumulationTime;

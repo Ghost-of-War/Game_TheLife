@@ -17,15 +17,22 @@
     void Game::Init() {
     WindowSettings settings{"Gh0stEngine - The Life", 1280, 720};
     engine = new Engine(settings);
+    float halfW = settings.width / 2.0f;
+    float halfH = settings.height / 2.0f;
+    engine->SetCamera(OrthographicCamera(-halfW, halfW, -halfH, halfH));
+    
+    std::visit([](auto& camera) { 
+        camera.SetPosition(glm::vec3(0.0f, 0.0f, 1.0f)); 
+    }, engine->GetCamera());
     world = new WorldManager(250, 256);
 
     std::vector<uint16_t> indices = { 0, 1, 2, 2, 3, 0 };
 
     std::vector<Vertex> bgVerts = {
-        {{-100000.0f, -100000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}},
-        {{ 100000.0f, -100000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}},
-        {{ 100000.0f,  100000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}},
-        {{-100000.0f,  100000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}}
+        {{-1001000.0f, -1001000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}},
+        {{ 1001000.0f, -1001000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}},
+        {{ 1001000.0f,  1001000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}},
+        {{-1001000.0f,  1001000.0f, 0.1f}, {-1.0f, -1.0f, -1.0f}}
     };
     std::vector<InstanceData> bgInstance = { {glm::vec3(0.0f), glm::vec3(-1.0f)} }; 
     backgroundMesh = new Mesh(engine->GetDevice(), bgVerts, indices, bgInstance);
@@ -65,14 +72,22 @@ void Game::Run()
 
 void Game::HandleEvents() 
 {
-    float cameraSpeed = 2.0f;
+    float cameraSpeed = 2.0f; 
     int numKeys;
     const bool* state = SDL_GetKeyboardState(&numKeys);
 
-    if (state[SDL_SCANCODE_W]) engine->GetCamera().Move(0.0f, cameraSpeed);
-    if (state[SDL_SCANCODE_S]) engine->GetCamera().Move(0.0f, -cameraSpeed);
-    if (state[SDL_SCANCODE_A]) engine->GetCamera().Move(-cameraSpeed, 0.0f);
-    if (state[SDL_SCANCODE_D]) engine->GetCamera().Move(cameraSpeed, 0.0f);
+    if (state[SDL_SCANCODE_W]) {
+        std::visit([cameraSpeed](auto& camera) { camera.MoveForward(cameraSpeed); }, engine->GetCamera());
+    }
+    if (state[SDL_SCANCODE_S]) {
+        std::visit([cameraSpeed](auto& camera) { camera.MoveForward(-cameraSpeed); }, engine->GetCamera());
+    }
+    if (state[SDL_SCANCODE_A]) {
+        std::visit([cameraSpeed](auto& camera) { camera.MoveRight(-cameraSpeed); }, engine->GetCamera());
+    }
+    if (state[SDL_SCANCODE_D]) {
+        std::visit([cameraSpeed](auto& camera) { camera.MoveRight(cameraSpeed); }, engine->GetCamera());
+    }
 
     float mouseX, mouseY;
     Uint32 mouseState = SDL_GetMouseState(&mouseX, &mouseY);
@@ -83,8 +98,9 @@ void Game::HandleEvents()
     if (isLeftPressed || isRightPressed) {
         int windowW = engine->GetWindow().getWidth();
         int windowH = engine->GetWindow().getHeight();
-        glm::vec3 camPos = engine->GetCamera().GetPosition();
-
+        glm::vec3 camPos = std::visit([](auto& camera) { 
+            return camera.GetPosition(); 
+        }, engine->GetCamera());
         float worldX = (mouseX - (windowW / 2.0f)) + camPos.x;
         float worldY = -(mouseY - (windowH / 2.0f)) + camPos.y;
 
@@ -109,13 +125,40 @@ void Game::HandleEvents()
         if (stateChanged) 
         {
             std::vector<InstanceData> clickInstances = world->GenerateInstanceData();
-            
             squareMesh->UpdateInstances(clickInstances);
-            
             std::cout << "[DEBUG] Click! ScreenPos: " << worldX << ", " << worldY 
                       << " -> GridIndex: [" << gridX << ", " << gridY << "]\n";
         }
     }
+
+    static bool tabPressedLastFrame = false;
+    bool isTabPressed = state[SDL_SCANCODE_Q];
+
+    if (isTabPressed && !tabPressedLastFrame) {
+        is3DMode = !is3DMode;
+
+        if (is3DMode) {
+            float aspect = (float)engine->GetWindow().getWidth() / (float)engine->GetWindow().getHeight();
+            engine->SetCamera(PerspectiveCamera(45.0f, aspect));
+            
+            std::visit([](auto& camera) { 
+                camera.SetPosition(glm::vec3(0.0f, 0.0f, 1500.0f)); 
+            }, engine->GetCamera());
+
+            std::cout << "[CAMERA] Switched to 3D Perspective Mode\n";
+        } else {
+            float halfW = engine->GetWindow().getWidth() / 2.0f;
+            float halfH = engine->GetWindow().getHeight() / 2.0f;
+            engine->SetCamera(OrthographicCamera(-halfW, halfW, -halfH, halfH));
+            
+            std::visit([](auto& camera) { 
+                camera.SetPosition(glm::vec3(0.0f, 0.0f, 100.0f)); 
+            }, engine->GetCamera());
+
+            std::cout << "[CAMERA] Switched to 2D Orthographic Mode\n";
+        }
+    }
+    tabPressedLastFrame = isTabPressed;
 
     static bool spacePressedLastFrame = false;
     bool isSpacePressed = state[SDL_SCANCODE_SPACE];
@@ -124,10 +167,8 @@ void Game::HandleEvents()
         isPaused = !isPaused;
         std::cout << (isPaused ? "PAUSED" : "PLAYING") << std::endl;
     }
-
     spacePressedLastFrame = isSpacePressed;
 }
-
 void Game::UpdateLogic(float deltaTime) {
     if (!isPaused) {
         accumulationTime += deltaTime;
@@ -147,6 +188,22 @@ void Game::UpdateLogic(float deltaTime) {
 
 void Game::Render() 
 {
+
+    int windowW = engine->GetWindow().getWidth();
+    int windowH = engine->GetWindow().getHeight();
+
+    std::visit([windowW, windowH](auto& camera) { 
+        camera.UpdateProjection((float)windowW, (float)windowH); 
+    }, engine->GetCamera());
+
+    glm::mat4 viewMatrix = std::visit([](auto& camera) { 
+        return camera.GetViewMatrix(); 
+    }, engine->GetCamera());
+
+    glm::mat4 projMatrix = std::visit([](auto& camera) { 
+        return camera.GetProjectionMatrix(); 
+    }, engine->GetCamera());
+    
     std::vector<Mesh*> meshesToDraw;
     
     meshesToDraw.push_back(backgroundMesh);
