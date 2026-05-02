@@ -2,7 +2,7 @@
     #include "geometry/Vertex.h"
     #include <iostream>
 
-    Game::Game() : engine(nullptr), squareMesh(nullptr), world(nullptr), input(nullptr) {
+    Game::Game() : engine(nullptr), squareMesh(nullptr), backgroundMesh(nullptr), world(nullptr), input(nullptr) {
         isRunning = false;
         isPaused = true;
         lastTime = 0;

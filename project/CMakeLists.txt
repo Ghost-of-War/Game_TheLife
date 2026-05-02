@@ -93,5 +93,8 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE:SDL3::SDL3-shared>" 
         "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
-    COMMENT "Copying SDL3.dll to build directory..."
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_BINARY_DIR}/shaders"
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders"
+    COMMENT "Deploying: Copying SDL3.dll and compiled shaders to executable directory"
 )
