@@ -14,12 +14,24 @@ FetchContent_Declare(
     GIT_TAG        release-3.4.0
 )
 
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG        1.0.3
+)
+
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 
-FetchContent_MakeAvailable(SDL3)
+FetchContent_MakeAvailable(SDL3 glm)
 
 find_package(Vulkan REQUIRED)
+
+if(NOT Vulkan_FOUND)
+    message(FATAL_ERROR "Vulkan SDK did not found
+    - for Arch Linux download Vulkan SDK 'sudo pacman -S vulkan-devel
+    - for Windows download from official LunarF site")
+    endif()
 
 add_executable(${PROJECT_NAME}
     game/main.cpp
@@ -57,6 +69,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 target_link_libraries(${PROJECT_NAME} PUBLIC
     Vulkan::Vulkan
     SDL3::SDL3-shared
+    glm::glm
 )
 
 find_program(GLSLC_EXECUTABLE glslc)
